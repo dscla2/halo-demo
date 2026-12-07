@@ -174,19 +174,21 @@
   .snd svg { width:100%; height:100%; display:block; }
   .snd[hidden] { display:none; }
   .snd .snd-on { display:none; } .snd[aria-pressed="true"] .snd-on { display:block; } .snd[aria-pressed="true"] .snd-off { display:none; }
-  /* Tour-shirt show list: name on top, dates right-aligned | venue left-aligned around a center line, tour line at the bottom */
-  .tour { width:min(640px, 100%); text-align:center; text-shadow:0 1px 6px rgba(0,0,0,.9); }
-  .tour-name { margin:0; padding:0; font-family:var(--head); font-weight:400; color:var(--red); text-transform:uppercase; letter-spacing:.08em; line-height:1; font-size:clamp(28px, 5.2vh, 52px); }
-  .tour-list { list-style:none; margin:clamp(10px, 2.4vh, 26px) 0 0; padding:0; font-family:Lato, sans-serif; text-transform:uppercase; letter-spacing:.08em; font-size:clamp(12px, 2.1vh, 17px); line-height:1.25; }
-  .tour-list li { display:grid; grid-template-columns:1fr 1fr; gap:0 22px; padding:clamp(2px, .55vh, 6px) 0; }
-  .tour-list .d { text-align:right; color:var(--bone); font-variant-numeric:tabular-nums; }
-  .tour-list .v { text-align:left; color:var(--bone); }
-  .tour-list a { color:var(--bone); border-bottom:1px solid var(--red); }
-  .tour-list a:hover { color:var(--red); }
-  .tour-list .t { color:var(--mute); font-size:.8em; margin-left:10px; }
-  .tour-list .none { display:block; color:var(--mute); text-align:center; }
-  @media (max-width:760px) {  .tour-list { font-size:13px; letter-spacing:.04em; } .tour-list li { gap:0 12px; padding:5px 0; } .snd { top:16px; right:20px; width:40px; height:40px; padding:9px; } }
-
+  /* Tour Dates ticker: breaking-news bar at the top of the Music page, accent color with white text */
+  .tick { display:none; position:relative; z-index:3; align-items:stretch; background:var(--red); color:#fff; overflow:hidden; font-family:Lato, sans-serif; text-transform:uppercase; font-size:14px; letter-spacing:.08em; line-height:1; }
+  html.music .tick { display:flex; }
+  .tick-label { flex:none; display:flex; align-items:center; padding:12px 20px; font-family:var(--head); font-size:1.15em; letter-spacing:.12em; white-space:nowrap; background:rgba(0,0,0,.28); position:relative; z-index:1; box-shadow:6px 0 10px -4px rgba(0,0,0,.35); }
+  .tick-view { flex:1 1 auto; min-width:0; overflow:hidden; display:flex; align-items:center; }
+  .tick-track { display:flex; flex:none; width:max-content; animation:tick-run var(--tick-dur, 40s) linear infinite; will-change:transform; }
+  .tick:hover .tick-track, .tick:focus-within .tick-track { animation-play-state:paused; }
+  .tick-item { flex:none; padding:0 18px; white-space:nowrap; color:#fff; }
+  .tick-item::after { content:"\2022"; margin-left:36px; opacity:.7; }
+  .tick a.tick-item { text-decoration:none; } .tick a.tick-item:hover { color:#fff; text-decoration:underline; }
+  .tick .tick-item b { font-weight:400; }
+  .tick-none .tick-track { animation:none; }
+  @keyframes tick-run { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+  @media (prefers-reduced-motion:reduce) { .tick-view { overflow-x:auto; } .tick-track { animation:none; } }
+  @media (max-width:760px) { .tick { font-size:12px; letter-spacing:.06em; } .tick-label { padding:10px 12px; } .tick-item { padding:0 12px; } .tick-item::after { margin-left:24px; } .snd { top:16px; right:20px; width:40px; height:40px; padding:9px; } }
 
   /* Accent picker: floating (not fixed) wheel at the bottom right of the page, over the footer corner. Temporary: delete .acc and the #acc block to remove. */
   body { position:relative; }
@@ -275,16 +277,13 @@
     </nav>
   </header>
 
-  <!-- MUSIC: Halo's videos play full-bleed behind a tour-shirt style show list -->
+
+  <!-- MUSIC: Halo's videos play full-bleed; tour dates run in the ticker bar at the top -->
   <main data-page="music" class="page"><div class="inner">
     <button type="button" class="snd" id="sndBtn" aria-label="Unmute video" aria-pressed="false" hidden>
       <svg class="snd-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
       <svg class="snd-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>
     </button>
-    <section class="tour" aria-label="Upcoming shows">
-      <h2 class="tour-name">Halo Kitsch</h2>
-      <ol class="tour-list" id="tourList"></ol>
-    </section>
   </div></main>
 
   <!-- ABOUT -->
@@ -358,6 +357,12 @@
     </div>
     <p class="mono"><a href="https://halokitsch.myshopify.com">Shop all merch →</a></p>
   </div></main>
+  <!-- Tour Dates ticker (Music page only) -->
+  <div class="tick" id="tick" role="region" aria-label="Tour dates">
+    <span class="tick-label">Tour Dates</span>
+    <div class="tick-view"><div class="tick-track" id="tickTrack"></div></div>
+  </div>
+
 
   <footer class="mono">
     <span>© Halo Kitsch</span>
@@ -389,7 +394,7 @@
       var c = a.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.tabIndex = -1; t.appendChild(c);
     });
   })();
-  // Music: tour-shirt list of upcoming shows (all future dates, soonest first)
+  // Music: Tour Dates ticker (all future dates, soonest first), looping carousel
   (function () {
     // PLACEHOLDER shows for layout only: fake names, venues and links. Replace with real dates.
     var GIGS = [
@@ -399,18 +404,38 @@
       { date:'2026-12-20', time:'7:30 PM', show:'Holiday Heartbreak', venue:'The Copper Room', city:'Las Vegas, NV', url:'#' },
       { date:'2026-12-31', time:'11:00 PM', show:'Kitsch NYE', venue:'Sunset Ruins', city:'Los Angeles, CA', url:'#' }
     ];
-    var MAX = 12; // keeps the list inside one window
-    var list = document.getElementById('tourList'); if (!list) return;
+    var PX_PER_SEC = 55; // scroll speed
+    var tick = document.getElementById('tick'), track = document.getElementById('tickTrack'); if (!track) return;
     function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
     var today = new Date(); today.setHours(0, 0, 0, 0);
     var up = GIGS.filter(function (g) { return new Date(g.date + 'T23:59:59') >= today; })
-      .sort(function (x, y) { return x.date < y.date ? -1 : 1; }).slice(0, MAX);
-    list.innerHTML = up.length ? up.map(function (g) {
+      .sort(function (x, y) { return x.date < y.date ? -1 : 1; });
+    function item(g) {
       var d = new Date(g.date + 'T12:00:00');
       var when = d.toLocaleString('en-US', { month:'short', day:'numeric' });
-      return '<li><span class="d">' + esc(when) + ' · ' + esc(g.city) + '</span><span class="v"><a href="' + esc(g.url) +
-        '" title="' + esc(g.show) + ' · ' + esc(g.time) + ' · Tickets">' + esc(g.venue) + '</a></span></li>';
-    }).join('') : '<li class="none">New dates soon</li>';
+      var txt = esc(when) + ', ' + esc(g.city.replace(/,\s*/, ' ')) + ' - ' + esc(g.venue);
+      var real = g.url && g.url !== '#';
+      return real ? '<a class="tick-item" href="' + esc(g.url) + '" title="' + esc(g.show) + ' · ' + esc(g.time) + ' · Tickets">' + txt + '</a>'
+                  : '<span class="tick-item" title="' + esc(g.show) + ' · ' + esc(g.time) + '">' + txt + '</span>';
+    }
+    var one = up.length ? up.map(item).join('') : '<span class="tick-item">New dates soon</span>';
+    if (!up.length) tick.classList.add('tick-none');
+    // Two copies make the -50% loop seamless; repeat the set until one copy is wider than the visible strip
+    track.innerHTML = one;
+    var view = track.parentNode;
+    function build() {
+      track.innerHTML = one;
+      var w = track.scrollWidth || 1, n = 1;
+      while (w * n < view.clientWidth && n < 20) n++;
+      var set = ''; for (var i = 0; i < n; i++) set += one;
+      track.innerHTML = set + set.replace(/class="tick-item"/g, 'class="tick-item" aria-hidden="true" tabindex="-1"');
+      track.style.setProperty('--tick-dur', Math.max(8, (track.scrollWidth / 2) / PX_PER_SEC) + 's');
+    }
+    build();
+    // Rebuild whenever the strip changes size (also fires when the Music page first becomes visible)
+    var rt; if (window.ResizeObserver) new ResizeObserver(function () { clearTimeout(rt); rt = setTimeout(build, 150); }).observe(view);
+    else window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(build, 200); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(build);
   })();
   // Music: Halo's videos as a full-window background (YouTube IFrame API).
   // Browsers only autoplay muted. If the visitor reached Music by clicking (sticky user activation), we try sound on;
