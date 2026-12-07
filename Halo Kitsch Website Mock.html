@@ -87,6 +87,7 @@
   .inq-menu a { display:block; padding:9px 12px; border-radius:9px; }
   .inq-menu a:hover, .inq-menu a:focus { background:var(--red); color:var(--bone); outline:none; }
   [data-page="press"] .quotes { margin-bottom:40px; }
+  [data-page="press"] .quotes figcaption { font-style:italic; }
   [data-page="press"] .stats > div { padding:14px 16px; }
   [data-page="press"] .stats { margin-bottom:0; }
   [data-page="press"] h3 { margin:36px 0 16px; }
@@ -217,6 +218,19 @@
     .ig-track a { width:150px; }
     .hscroll > * { flex-basis:86%; width:86%; }
     .products { grid-template-columns:repeat(2, 1fr); }
+  }
+  /* Mobile: scrollbars use the accent color on a black track; quote text matches the quote source size */
+  @media (max-width:760px) {
+    html, body, * { scrollbar-color:var(--red) #000; }
+    ::-webkit-scrollbar { width:8px; height:8px; background:#000; }
+    ::-webkit-scrollbar-track { background:#000; }
+    ::-webkit-scrollbar-thumb { background:var(--red); border-radius:4px; }
+    ::-webkit-scrollbar-corner { background:#000; }
+    blockquote { font-size:13px; }
+    /* Press: hide all four stat cards, pull the Instagram block up, accent-color the handle */
+    [data-page="press"] .stats { display:none; }
+    [data-page="press"] .igblock h3 { margin-top:28px; }
+    [data-page="press"] .igblock h3 a { color:var(--red); }
   }
 </style>
 </head>
