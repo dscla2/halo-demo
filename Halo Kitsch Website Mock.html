@@ -221,11 +221,15 @@
   }
   /* Mobile: scrollbars use the accent color on a black track; quote text matches the quote source size */
   @media (max-width:760px) {
-    html, body, * { scrollbar-color:var(--red) #000; }
-    ::-webkit-scrollbar { width:8px; height:8px; background:#000; }
-    ::-webkit-scrollbar-track { background:#000; }
-    ::-webkit-scrollbar-thumb { background:var(--red); border-radius:4px; }
-    ::-webkit-scrollbar-corner { background:#000; }
+    /* Scrollbars are hidden at rest and fade in only while scrolling (html.is-scrolling, set by script) */
+    html, body, * { scrollbar-color:transparent transparent; transition:scrollbar-color .6s ease; }
+    html.is-scrolling, html.is-scrolling body, html.is-scrolling * { scrollbar-color:var(--red) #000; transition-duration:.15s; }
+    ::-webkit-scrollbar { width:8px; height:8px; background:transparent; }
+    ::-webkit-scrollbar-track { background:transparent; }
+    ::-webkit-scrollbar-thumb { background:transparent; border-radius:4px; transition:background .6s ease; }
+    ::-webkit-scrollbar-corner { background:transparent; }
+    html.is-scrolling ::-webkit-scrollbar-track { background:#000; }
+    html.is-scrolling ::-webkit-scrollbar-thumb { background:var(--red); }
     blockquote { font-size:13px; }
     /* Press: hide all four stat cards, pull the Instagram block up, accent-color the handle */
     [data-page="press"] .stats { display:none; }
@@ -522,6 +526,14 @@
   window.addEventListener('hashchange', spanAtoC);
   if (document.fonts) document.fonts.ready.then(spanAtoC);
   spanAtoC();
+</script>
+<script>
+/* Mobile: show scrollbar only while scrolling, then fade it out */
+(function(){
+  var mq=window.matchMedia('(max-width:760px)'),t;
+  function on(){ if(!mq.matches)return; var h=document.documentElement; h.classList.add('is-scrolling'); clearTimeout(t); t=setTimeout(function(){h.classList.remove('is-scrolling');},700); }
+  document.addEventListener('scroll',on,{capture:true,passive:true});
+})();
 </script>
 </body>
 </html>
