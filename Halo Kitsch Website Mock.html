@@ -35,6 +35,12 @@
   [data-page="home"] .center { text-shadow:0 1px 8px rgba(0,0,0,.85); } [data-page="home"] .socials svg { filter:drop-shadow(0 1px 4px rgba(0,0,0,.9)); }
   .homenav { display:flex; flex-wrap:wrap; justify-content:center; gap:8px 48px; }
 
+  /* Home intro: black, logo fades in (<1s), then the rest of the landing page fades in around it. Plays once per load. */
+  @keyframes introIn { from { opacity:0; } to { opacity:1; } }
+  html.intro [data-page="home"] .logo { animation:introIn 1.4s ease-out .15s both; }
+  html.intro [data-page="home"] #heroImg, html.intro [data-page="home"] .shade, html.intro [data-page="home"] .homenav, html.intro [data-page="home"] .socials, html.intro .acc { animation:introIn 2.7s cubic-bezier(.4,0,.6,1) 1s both; }
+  @media (prefers-reduced-motion:reduce) { html.intro [data-page="home"] .logo, html.intro [data-page="home"] #heroImg, html.intro [data-page="home"] .shade, html.intro [data-page="home"] .homenav, html.intro [data-page="home"] .socials, html.intro .acc { animation:none; } }
+
   /* Inner pages */
   .bar { display:flex; flex-wrap:wrap; gap:16px 28px; justify-content:space-between; align-items:center; padding:24px 40px; border-bottom:1px solid var(--line); }
   .barlogo { display:block; line-height:0; } .barlogo img { display:block; height:26px; width:auto; }
@@ -239,6 +245,12 @@
     [data-page="press"] .igblock h3 a { color:var(--red); }
   }
 </style>
+<script>
+/* Home intro: only on a fresh load that lands on home */
+(function(){ var h=location.hash.slice(1); if(h&&h!=='home')return; var d=document.documentElement; d.classList.add('intro');
+  function off(){ d.classList.remove('intro'); window.removeEventListener('hashchange',off); }
+  window.addEventListener('hashchange',off); setTimeout(off,5000); })();
+</script>
 </head>
 <body>
 
