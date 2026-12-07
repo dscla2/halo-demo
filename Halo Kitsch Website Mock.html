@@ -181,9 +181,9 @@
   .snd[hidden] { display:none; }
   .snd .snd-on { display:none; } .snd[aria-pressed="true"] .snd-on { display:block; } .snd[aria-pressed="true"] .snd-off { display:none; }
   /* Tour Dates ticker: breaking-news bar at the top of the Music page, accent color with white text */
-  .tick { display:none; position:relative; z-index:3; align-items:stretch; background:var(--red); color:#fff; overflow:hidden; font-family:Lato, sans-serif; text-transform:uppercase; font-size:14px; letter-spacing:.08em; line-height:1; }
+  .tick { display:none; position:relative; z-index:3; align-items:stretch; background:color-mix(in srgb, var(--red) 60%, transparent); -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); color:#fff; overflow:hidden; font-family:Lato, sans-serif; text-transform:uppercase; font-size:14px; letter-spacing:.08em; line-height:1; }
   html.music .tick { display:flex; }
-  .tick-label { flex:none; display:flex; align-items:center; padding:12px 20px; font-family:var(--head); font-size:1.15em; letter-spacing:.12em; white-space:nowrap; background:rgba(0,0,0,.28); position:relative; z-index:1; box-shadow:6px 0 10px -4px rgba(0,0,0,.35); }
+  .tick-label { flex:none; display:flex; align-items:center; padding:12px 20px; font-family:var(--head); font-size:1.15em; letter-spacing:.12em; white-space:nowrap; background:rgba(0,0,0,.21); position:relative; z-index:1; box-shadow:6px 0 10px -4px rgba(0,0,0,.35); }
   .tick-view { flex:1 1 auto; min-width:0; overflow:hidden; display:flex; align-items:center; }
   .tick-track { display:flex; flex:none; width:max-content; animation:tick-run var(--tick-dur, 40s) linear infinite; will-change:transform; }
   .tick:hover .tick-track, .tick:focus-within .tick-track { animation-play-state:paused; }
