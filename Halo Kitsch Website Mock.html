@@ -201,6 +201,19 @@
   @media (prefers-reduced-motion:reduce) { .tick-view { overflow-x:auto; } .tick-track { animation:none; } }
   @media (max-width:760px) { .tick { font-size:12px; letter-spacing:.06em; } .tick-label { padding:10px 12px; } .tick-item { padding:0 12px; } .tick-item::after { margin-left:24px; } .snd { top:16px; right:20px; width:40px; height:40px; padding:9px; } }
 
+  /* Touch screens: let taps reach the video itself on Music (a tap inside the YouTube frame is what allows sound). While muted, the sound button lets taps through to the video. */
+  @media (hover:none) and (pointer:coarse) {
+    html.music #shell, html.music #shell main, html.music [data-page="music"] .inner { pointer-events:none; }
+    html.music .bar, html.music .bar *, html.music .tick, html.music footer, html.music footer *, html.music .acc, html.music .acc * { pointer-events:auto; }
+    html.music .bgv iframe { pointer-events:auto; }
+    html.music .snd[aria-pressed="true"] { pointer-events:auto; }
+  }
+  /* Sound cue: when the video starts muted, the sound button flashes to the accent fill three times (ends on its normal look), or pulses an accent ring */
+  @keyframes sndFlash { 0%, 100% { background:rgba(7,7,7,.5); border-color:var(--bone); color:var(--bone); } 50% { background:var(--red); border-color:var(--red); color:var(--accent-ink); } }
+  @keyframes sndRing { 0% { box-shadow:0 0 0 0 var(--red); } 70% { box-shadow:0 0 0 16px rgba(0,0,0,0); } 100% { box-shadow:0 0 0 0 rgba(0,0,0,0); } }
+  .snd.cue.flash { animation:sndFlash .8s ease-in-out 3; }
+  .snd.cue.ring { animation:sndRing .9s ease-out 3; border-color:var(--red); }
+  @media (prefers-reduced-motion:reduce) { .snd.cue { animation:none; background:var(--red); border-color:var(--red); color:var(--accent-ink); } }
   /* Accent picker: floating (not fixed) wheel at the bottom right of the page, over the footer corner. Temporary: delete .acc and the #acc block to remove. */
   body { position:relative; }
   .acc { position:absolute; bottom:24px; right:40px; z-index:50; }
@@ -467,6 +480,7 @@
     var VIDEOS = ['GGFmuLWP9dY', 'mILFTLtGYBs', 'uZxqxt7TrkI', 'EGXJynrkqtg']; // embeddable only; (Wasted) on the Moon blocks embedding
     var btn = document.getElementById('sndBtn'), player = null, ready = false, want = false, muted = true, loading = false;
     var hosted = /^https?:$/.test(location.protocol);
+    var touch = window.matchMedia && matchMedia('(hover:none) and (pointer:coarse)').matches; // phones/tablets: the fixes below apply here only
     function setBtn() { btn.setAttribute('aria-pressed', String(!muted)); btn.setAttribute('aria-label', muted ? 'Unmute video' : 'Mute video'); }
     function applySound() {
       if (!ready) return;
@@ -487,13 +501,12 @@
               e.target.getIframe().setAttribute('allow', 'autoplay; encrypted-media');
               e.target.getIframe().setAttribute('tabindex', '-1');
               e.target.mute(); noCaptions();
-              // Try sound on when the visitor already interacted with the page
               var active = navigator.userActivation ? navigator.userActivation.hasBeenActive : false;
-              if (active) muted = false;
-              if (want) { e.target.playVideo(); applySound(); } else { e.target.pauseVideo(); }
+              if (active && !touch) muted = false;
+              if (want) { e.target.playVideo(); applySound(); watchdog(); } else { e.target.pauseVideo(); }
             },
             onStateChange: function (e) {
-              if (e.data === YT.PlayerState.PLAYING) { noCaptions(); document.getElementById('bgv').classList.add('on'); }
+              if (e.data === YT.PlayerState.PLAYING) { noCaptions(); document.getElementById('bgv').classList.add('on'); cueSound(); }
               // If the browser refused unmuted playback it pauses: fall back to muted and keep going
               if (want && !muted && e.data === YT.PlayerState.PAUSED) { muted = true; applySound(); player.playVideo(); }
             }
@@ -502,18 +515,49 @@
       };
       var tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(tag);
     }
+    // Phones only autoplay MUTED video. If playback hasn't started shortly after we asked, drop to muted and ask again.
+    var watch = null;
+    function watchdog() {
+      clearTimeout(watch); var n = 0;
+      (function chk() {
+        if (!touch || !want || !ready) return;
+        var st = player.getPlayerState ? player.getPlayerState() : -1;
+        if (st === 1) return;
+        if (n++ >= 6) return;
+        if (n > 1 || st !== 3) { muted = true; applySound(); player.playVideo(); }
+        watch = setTimeout(chk, 900);
+      })();
+    }
+    // When the video starts playing muted, draw the eye to the sound button (once per visit)
+    var cued = false;
+    function cueSound() {
+      if (!touch || cued || !muted) return; cued = true;
+      btn.classList.add('cue', 'ring');
+      setTimeout(function () { btn.classList.remove('cue'); }, 2600);
+    }
     btn.addEventListener('click', function () { muted = !muted; applySound(); if (ready && want) player.playVideo(); });
     var api = function (on) {
       want = on;
       if (!hosted) return;
       btn.hidden = !on;
-      if (on) { load(); if (ready) { player.playVideo(); applySound(); } }
+      if (on) { load(); if (ready) { player.playVideo(); applySound(); watchdog(); } }
       else if (ready) { player.pauseVideo(); player.mute(); }
     };
     // Warm up: build the (paused) player in the background so Music starts quickly. Skipped on Data Saver.
+    // The Music menu tap starts the video. iPhones only allow sound after a tap ON the video itself, so there we start muted right away.
+    api.tap = function () {
+      if (!hosted || !touch) return;
+      var ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (ready) { muted = ios; player.playVideo(); applySound(); watchdog(); }
+      else { load(); }
+    };
+    // A real tap on the video (inside the YouTube frame) is the gesture phones need for sound
+    api.sound = function () { if (!ready) return; muted = false; player.unMute(); player.setVolume(80); player.playVideo(); setBtn(); btn.classList.remove('cue'); };
     api.preload = function () { var c = navigator.connection; if (c && c.saveData) return; load(); };
     return api;
   })();
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href="#music"]'); if (a) bg.tap(); }, true);
+  window.addEventListener('blur', function () { setTimeout(function () { var a = document.activeElement; if (a && a.tagName === 'IFRAME') bg.sound(); }, 0); });
   (function () {
     function go() { if (window.requestIdleCallback) requestIdleCallback(function () { bg.preload(); }, { timeout: 3000 }); else bg.preload(); }
     function after() { setTimeout(go, 4000); } // after the home intro has finished
